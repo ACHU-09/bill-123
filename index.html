@@ -1,0 +1,2651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InvoiceMaster Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"></script>
+    <!-- Added html2pdf.js for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --primary-bg: #121212;
+            --secondary-bg: #1e1e1e;
+            --accent-color: #ffc107;
+            --text-color: #ffffff;
+            --sidebar-width: 250px;
+            --card-bg: #252525;
+            --card-border: #333333;
+            --success-color: #4caf50;
+            --warning-color: #ffc107;
+            --danger-color: #f44336;
+            --info-color: #2196f3;
+            --invoice-primary: #2c3e50;
+            --invoice-secondary: #ecf0f1;
+            --invoice-accent: #3498db;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Authentication Screens */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
+            padding: 20px;
+        }
+        
+        .auth-card {
+            background-color: var(--secondary-bg);
+            border-radius: 10px;
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .auth-header h1 {
+            color: var(--accent-color);
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #333;
+            border-radius: 5px;
+            background-color: #2a2a2a;
+            color: var(--text-color);
+            font-size: 16px;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: #000;
+        }
+        
+        .btn-primary:hover {
+            background-color: #e0a800;
+        }
+        
+        .btn-outline {
+            background-color: transparent;
+            border: 2px solid var(--accent-color);
+            color: var(--accent-color);
+            margin-top: 15px;
+        }
+        
+        .btn-outline:hover {
+            background-color: rgba(255, 193, 7, 0.1);
+        }
+        
+        .auth-footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #aaa;
+        }
+        
+        .free-trial {
+            background-color: rgba(255, 193, 7, 0.1);
+            border: 1px solid var(--accent-color);
+            border-radius: 5px;
+            padding: 10px;
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .free-trial h3 {
+            color: var(--accent-color);
+            margin-bottom: 5px;
+            font-size: 16px;
+        }
+        
+        /* Main Dashboard */
+        .dashboard {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--secondary-bg);
+            padding: 20px 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar-header {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid #333;
+            text-align: center;
+        }
+        
+        .sidebar-header h2 {
+            color: var(--accent-color);
+            font-size: 24px;
+        }
+        
+        .sidebar-menu {
+            padding: 20px 0;
+        }
+        
+        .menu-item {
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .menu-item:hover, .menu-item.active {
+            background-color: rgba(255, 193, 7, 0.1);
+            border-left: 4px solid var(--accent-color);
+        }
+        
+        .menu-item i {
+            margin-right: 15px;
+            color: var(--accent-color);
+        }
+        
+        .menu-item span {
+            font-size: 16px;
+        }
+        
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 20px;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #333;
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            color: var(--accent-color);
+            font-size: 28px;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-info img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .page-content {
+            background-color: var(--secondary-bg);
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        .section-title {
+            color: var(--accent-color);
+            margin-bottom: 20px;
+            font-size: 22px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+        }
+        
+        /* Invoice List */
+        .invoice-list {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        
+        .invoice-list th, .invoice-list td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+        }
+        
+        .invoice-list th {
+            background-color: #2a2a2a;
+            color: var(--accent-color);
+        }
+        
+        .invoice-list tr:hover {
+            background-color: rgba(255, 193, 7, 0.05);
+        }
+        
+        .status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-paid {
+            background-color: rgba(40, 167, 69, 0.2);
+            color: #28a745;
+        }
+        
+        .status-pending {
+            background-color: rgba(255, 193, 7, 0.2);
+            color: #ffc107;
+        }
+        
+        /* Billing Form */
+        .billing-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .billing-form .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .billing-form textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #333;
+            border-radius: 5px;
+            background-color: #2a2a2a;
+            color: var(--text-color);
+            font-size: 16px;
+            resize: vertical;
+        }
+        
+        .billing-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .billing-actions .btn {
+            flex: 1;
+        }
+        
+        /* Charts */
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--card-border);
+        }
+        
+        .chart-title {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: var(--accent-color);
+        }
+        
+        /* Stats Cards */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--card-border);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .stat-card h3 {
+            color: var(--accent-color);
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        
+        .stat-card .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .stat-card .stat-label {
+            font-size: 14px;
+            color: #aaa;
+        }
+        
+        /* Client Form */
+        .client-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        /* Invoice Preview - Enhanced */
+        .invoice-preview {
+            border: 1px solid #333;
+            padding: 30px;
+            background-color: white;
+            color: #333;
+            margin-top: 30px;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        .invoice-preview .company-logo {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            width: 100px;
+        }
+        
+        .invoice-preview .invoice-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .invoice-preview .invoice-header h2 {
+            color: #333;
+            font-size: 24px;
+        }
+        
+        .invoice-preview .invoice-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .invoice-preview .invoice-items {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        
+        .invoice-preview .invoice-items th, 
+        .invoice-preview .invoice-items td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .invoice-preview .invoice-items th {
+            background-color: #f5f5f5;
+        }
+        
+        .invoice-preview .invoice-total {
+            text-align: right;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .invoice-preview .signature {
+            margin-top: 50px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        /* Print Styles */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            
+            .invoice-print, .invoice-print * {
+                visibility: visible;
+            }
+            
+            .invoice-print {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background-color: white;
+                color: #333;
+                font-family: Arial, sans-serif;
+            }
+            
+            .invoice-print .page-break {
+                page-break-after: always;
+            }
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 992px) {
+            .sidebar {
+                width: 70px;
+                overflow: visible;
+            }
+            
+            .sidebar-header h2, .menu-item span {
+                display: none;
+            }
+            
+            .menu-item {
+                justify-content: center;
+                padding: 15px;
+            }
+            
+            .menu-item i {
+                margin-right: 0;
+                font-size: 20px;
+            }
+            
+            .main-content {
+                margin-left: 70px;
+            }
+            
+            .billing-form, .client-form {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .invoice-details {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Utility Classes */
+        .hidden {
+            display: none;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: var(--secondary-bg);
+            color: var(--text-color);
+            padding: 15px 25px;
+            border-radius: 5px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            transform: translateX(150%);
+            transition: transform 0.3s ease;
+        }
+        
+        .toast.show {
+            transform: translateX(0);
+        }
+        
+        .toast i {
+            margin-right: 10px;
+            color: var(--accent-color);
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: var(--secondary-bg);
+            border-radius: 10px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+        
+        .modal-header h2 {
+            color: var(--accent-color);
+            margin: 0;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        .modal-body {
+            margin-bottom: 20px;
+        }
+        
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        
+        /* Currency Format */
+        .inr {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+        }
+        
+        /* Number to Words Converter */
+        .number-to-words {
+            font-style: italic;
+            color: #888;
+        }
+        
+        /* Enhanced Billing Form Styles */
+        .billing-form-enhanced {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--card-border);
+        }
+        
+        .billing-form-enhanced h3 {
+            color: var(--accent-color);
+            margin-bottom: 15px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .form-group-enhanced {
+            flex: 1;
+        }
+        
+        .form-group-enhanced label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: var(--text-color);
+        }
+        
+        .form-group-enhanced input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #444;
+            border-radius: 5px;
+            background-color: #2a2a2a;
+            color: var(--text-color);
+            font-size: 14px;
+        }
+        
+        .form-group-enhanced textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #444;
+            border-radius: 5px;
+            background-color: #2a2a2a;
+            color: var(--text-color);
+            font-size: 14px;
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .billing-actions-enhanced {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .billing-actions-enhanced .btn {
+            flex: 1;
+        }
+        
+        /* Enhanced Invoice Preview Styles */
+        .invoice-preview-enhanced {
+            border: 1px solid #ddd;
+            padding: 30px;
+            background-color: white;
+            color: #333;
+            margin-top: 30px;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        .invoice-preview-enhanced .company-logo {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            width: 100px;
+        }
+        
+        .invoice-preview-enhanced .invoice-header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 20px;
+        }
+        
+        .invoice-preview-enhanced .invoice-header h2 {
+            color: #333;
+            font-size: 24px;
+        }
+        
+        .invoice-preview-enhanced .invoice-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .invoice-preview-enhanced .invoice-details h3 {
+            color: var(--accent-color);
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .invoice-preview-enhanced .invoice-items {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        
+        .invoice-preview-enhanced .invoice-items th, 
+        .invoice-preview-enhanced .invoice-items td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .invoice-preview-enhanced .invoice-items th {
+            background-color: #f5f5f5;
+        }
+        
+        .invoice-preview-enhanced .invoice-total {
+            text-align: right;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 20px;
+            border-top: 2px solid #ddd;
+            padding-top: 10px;
+        }
+        
+        .invoice-preview-enhanced .signature {
+            margin-top: 50px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .invoice-preview-enhanced .signature div {
+            width: 45%;
+        }
+        
+        .invoice-preview-enhanced .signature p {
+            margin: 5px 0;
+        }
+        
+        /* Enhanced Client List Styles */
+        .client-list-enhanced {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .client-list-enhanced th, 
+        .client-list-enhanced td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+        }
+        
+        .client-list-enhanced th {
+            background-color: #2a2a2a;
+            color: var(--accent-color);
+            font-weight: 600;
+        }
+        
+        .client-list-enhanced tr:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        
+        .client-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .client-actions button {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            font-size: 16px;
+            transition: color 0.3s;
+        }
+        
+        .client-actions button:hover {
+            color: var(--accent-color);
+        }
+        
+        /* Invoice Number Generator Styles */
+        .invoice-number-container {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid var(--card-border);
+        }
+        
+        .invoice-number-container h3 {
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+        
+        .invoice-number-display {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--text-color);
+            padding: 10px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        /* Client Invoice Counter */
+        .client-invoice-counter {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #aaa;
+        }
+        
+        /* Professional Billing Dashboard Styles */
+        .professional-billing-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .billing-summary-card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--card-border);
+        }
+        
+        .billing-summary-card h3 {
+            color: var(--accent-color);
+            margin-bottom: 15px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+        
+        .billing-stat {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #333;
+        }
+        
+        .billing-stat:last-child {
+            border-bottom: none;
+        }
+        
+        .billing-stat-label {
+            color: #aaa;
+        }
+        
+        .billing-stat-value {
+            font-weight: bold;
+            color: var(--text-color);
+        }
+        
+        /* User Profile Styles */
+        .user-profile-section {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+            border: 1px solid var(--card-border);
+        }
+        
+        .user-profile-section h3 {
+            color: var(--accent-color);
+            margin-bottom: 15px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+        
+        .profile-info {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin-right: 20px;
+            object-fit: cover;
+        }
+        
+        .profile-details {
+            flex: 1;
+        }
+        
+        .profile-details h4 {
+            color: var(--text-color);
+            margin-bottom: 5px;
+        }
+        
+        .profile-details p {
+            color: #aaa;
+            margin: 0;
+        }
+        
+        .profile-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .profile-actions button {
+            flex: 1;
+        }
+        
+        /* Responsive adjustments for billing dashboard */
+        @media (max-width: 768px) {
+            .professional-billing-dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Print-friendly invoice styles */
+        .invoice-print {
+            width: 210mm;
+            min-height: 297mm;
+            max-height: 297mm;
+            padding: 15mm;
+            margin: 0 auto;
+            background-color: white;
+            color: #333;
+            font-family: Arial, sans-serif;
+            box-sizing: border-box;
+            overflow: hidden; /* Prevent content from extending beyond the page */
+        }
+        
+        .invoice-print .invoice-header {
+            text-align: center;
+            margin-bottom: 15px; /* Reduced margin */
+        }
+        
+        .invoice-print .invoice-header h2 {
+            font-size: 24px; /* Reduced font size */
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .invoice-print .invoice-details {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px; /* Reduced margin */
+        }
+        
+        .invoice-print .invoice-details > div {
+            width: 48%;
+            font-size: 12px; /* Smaller font */
+        }
+        
+        .invoice-print .invoice-details h3 {
+            font-size: 14px; /* Smaller font */
+            margin-bottom: 5px;
+        }
+        
+        .invoice-print .invoice-details p {
+            margin: 3px 0; /* Reduced margin */
+        }
+        
+        .invoice-print .invoice-items {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px; /* Reduced margin */
+            font-size: 12px; /* Smaller font */
+        }
+        
+        .invoice-print .invoice-items th, 
+        .invoice-print .invoice-items td {
+            padding: 6px; /* Reduced padding */
+            border: 1px solid #ddd;
+        }
+        
+        .invoice-print .invoice-items th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+        }
+        
+        .invoice-print .invoice-total {
+            text-align: right;
+            font-size: 14px; /* Smaller font */
+            font-weight: bold;
+            margin-top: 15px; /* Reduced margin */
+        }
+        
+        .invoice-print .signature {
+            margin-top: 30px; /* Reduced margin */
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .invoice-print .signature > div {
+            width: 45%;
+            font-size: 12px; /* Smaller font */
+        }
+        
+        .invoice-print .signature-line {
+            border-top: 1px solid #333;
+            padding-top: 5px;
+            margin-top: 20px; /* Reduced margin */
+        }
+        
+        .invoice-print .footer {
+            margin-top: 20px; /* Reduced margin */
+            text-align: center;
+            font-size: 10px; /* Smaller font */
+            color: #777;
+        }
+        
+        .invoice-print .number-to-words {
+            font-style: italic;
+            color: #555;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+        
+        /* Ensure no page breaks within the invoice */
+        .invoice-print {
+            page-break-inside: avoid;
+        }
+        
+        .invoice-print * {
+            page-break-inside: avoid;
+        }
+        
+        /* Media query for print to ensure single page */
+        @media print {
+            body {
+                margin: 0;
+                padding: 0;
+            }
+            
+            .invoice-print {
+                width: 100%;
+                height: 100vh;
+                max-height: 100vh;
+                margin: 0;
+                padding: 10mm; /* Reduced padding for print */
+                box-shadow: none;
+            }
+            
+            /* Hide everything except the invoice */
+            body > *:not(.invoice-print) {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="auth-container" id="login-screen">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>InvoiceMaster</h1>
+                <p>Professional Invoicing Solution</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-email">Email</label>
+                    <input type="email" id="login-email" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Login</button>
+                <button type="button" class="btn btn-outline" id="show-signup">Create Account</button>
+                <div class="free-trial">
+                    <h3>Start Your 14-Day Free Trial</h3>
+                    <p>No credit card required. Full access to all features.</p>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- Signup Screen -->
+    <div class="auth-container hidden" id="signup-screen">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>Create Account</h1>
+                <p>Join InvoiceMaster Today</p>
+            </div>
+            <form id="signup-form">
+                <div class="form-group">
+                    <label for="signup-name">Full Name</label>
+                    <input type="text" id="signup-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="signup-email">Email</label>
+                    <input type="email" id="signup-email" required>
+                </div>
+                <div class="form-group">
+                    <label for="signup-password">Password</label>
+                    <input type="password" id="signup-password" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Sign Up</button>
+                <button type="button" class="btn btn-outline" id="show-login">Back to Login</button>
+                <div class="free-trial">
+                    <h3>Start Your 14-Day Free Trial</h3>
+                    <p>Full access to all features during trial period.</p>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- Main Dashboard -->
+    <div class="dashboard hidden" id="dashboard">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>InvoiceMaster</h2>
+            </div>
+            <div class="sidebar-menu">
+                <div class="menu-item active" data-page="dashboard-overview">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard Overview</span>
+                </div>
+                <div class="menu-item" data-page="invoices">
+                    <i class="fas fa-file-invoice"></i>
+                    <span>Invoices</span>
+                </div>
+                <div class="menu-item" data-page="billing">
+                    <i class="fas fa-credit-card"></i>
+                    <span>Billing</span>
+                </div>
+                <div class="menu-item" data-page="clients">
+                    <i class="fas fa-users"></i>
+                    <span>Clients</span>
+                </div>
+                <div class="menu-item" data-page="reports">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Reports</span>
+                </div>
+                <div class="menu-item" data-page="profile">
+                    <i class="fas fa-user"></i>
+                    <span>Profile</span>
+                </div>
+                <div class="menu-item" data-page="about">
+                    <i class="fas fa-info-circle"></i>
+                    <span>About Us</span>
+                </div>
+                <div class="menu-item" data-page="contact">
+                    <i class="fas fa-envelope"></i>
+                    <span>Contact</span>
+                </div>
+                <div class="menu-item" data-page="terms">
+                    <i class="fas fa-file-contract"></i>
+                    <span>Terms & Conditions</span>
+                </div>
+                <div class="menu-item" id="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </div>
+            </div>
+        </div>
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1>Dashboard</h1>
+                <div class="user-info">
+                    <img src="https://picsum.photos/seed/user123/40/40.jpg" alt="User">
+                    <span>Welcome, John Doe</span>
+                </div>
+            </div>
+            <!-- Dashboard Overview Page -->
+            <div class="page-content fade-in" id="dashboard-overview">
+                <h2 class="section-title">Dashboard Overview</h2>
+                <div class="stats-container">
+                    <div class="stat-card">
+                        <h3>Total Revenue</h3>
+                        <p class="stat-value">₹ 2,45,750</p>
+                        <p class="stat-label">Last 30 days</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Pending Invoices</h3>
+                        <p class="stat-value">3</p>
+                        <p class="stat-label">₹ 58,450 pending</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Total Clients</h3>
+                        <p class="stat-value">12</p>
+                        <p class="stat-label">8 active this month</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Recent Activity</h3>
+                        <p class="stat-value">5</p>
+                        <p class="stat-label">New invoices & payments</p>
+                    </div>
+                </div>
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <h3 class="chart-title">Revenue Overview</h3>
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3 class="chart-title">Invoice Status</h3>
+                        <canvas id="invoiceStatusChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3 class="chart-title">Monthly Sales</h3>
+                        <canvas id="monthlySalesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <!-- Invoices Page -->
+            <div class="page-content hidden fade-in" id="invoices">
+                <h2 class="section-title">Invoices</h2>
+                <table class="invoice-list">
+                    <thead>
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Client</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>INV-001</td>
+                            <td>Acme Corp</td>
+                            <td>2023-05-15</td>
+                            <td>₹ 1,250.00</td>
+                            <td><span class="status status-paid">Paid</span></td>
+                            <td>
+                                <button class="btn-view"><i class="fas fa-eye"></i></button>
+                                <button class="btn-edit"><i class="fas fa-edit"></i></button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>INV-002</td>
+                            <td>Globex Inc</td>
+                            <td>2023-05-10</td>
+                            <td>₹ 3,450.00</td>
+                            <td><span class="status status-pending">Pending</span></td>
+                            <td>
+                                <button class="btn-view"><i class="fas fa-eye"></i></button>
+                                <button class="btn-edit"><i class="fas fa-edit"></i></button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>INV-003</td>
+                            <td>Initech LLC</td>
+                            <td>2023-05-05</td>
+                            <td>₹ 2,100.00</td>
+                            <td><span class="status status-paid">Paid</span></td>
+                            <td>
+                                <button class="btn-view"><i class="fas fa-eye"></i></button>
+                                <button class="btn-edit"><i class="fas fa-edit"></i></button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <button class="btn btn-primary" id="create-invoice-btn">
+                    <i class="fas fa-plus"></i> Create New Invoice
+                </button>
+            </div>
+            <!-- Billing Page -->
+            <div class="page-content hidden fade-in" id="billing">
+                <h2 class="section-title">Billing</h2>
+                
+                <!-- Invoice Number Generator -->
+                <div class="invoice-number-container">
+                    <h3>Invoice Number</h3>
+                    <div class="invoice-number-display" id="invoice-number">INV-004</div>
+                    <div class="client-invoice-counter" id="client-invoice-counter">Client has received 0 invoices</div>
+                </div>
+                
+                <div class="billing-form-enhanced">
+                    <h3>Create New Invoice</h3>
+                    <div class="form-row">
+                        <div class="form-group-enhanced">
+                            <label for="client-name">Client Name</label>
+                            <input type="text" id="client-name">
+                        </div>
+                        <div class="form-group-enhanced">
+                            <label for="client-email">Client Email</label>
+                            <input type="email" id="client-email">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group-enhanced">
+                            <label for="invoice-date">Invoice Date</label>
+                            <input type="date" id="invoice-date">
+                        </div>
+                        <div class="form-group-enhanced">
+                            <label for="due-date">Due Date</label>
+                            <input type="date" id="due-date">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group-enhanced">
+                            <label for="bill-number">Bill Number</label>
+                            <input type="text" id="bill-number">
+                        </div>
+                        <div class="form-group-enhanced">
+                            <label for="gst-number">GST Number</label>
+                            <input type="text" id="gst-number">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group-enhanced">
+                            <label for="bank-details">Bank Details</label>
+                            <textarea id="bank-details" rows="3"></textarea>
+                        </div>
+                        <div class="form-group-enhanced">
+                            <label for="hsn-code">HSN Code</label>
+                            <input type="text" id="hsn-code">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group-enhanced">
+                            <label for="product-name">Product Name</label>
+                            <input type="text" id="product-name">
+                        </div>
+                        <div class="form-group-enhanced">
+                            <label for="quantity">Quantity</label>
+                            <input type="number" id="quantity">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group-enhanced">
+                            <label for="unit-price">Unit Price</label>
+                            <input type="number" id="unit-price">
+                        </div>
+                        <div class="form-group-enhanced">
+                            <label for="gst-percentage">GST Percentage</label>
+                            <input type="number" id="gst-percentage">
+                        </div>
+                    </div>
+                </div>
+                <div class="billing-actions-enhanced">
+                    <button class="btn btn-primary" id="generate-invoice-btn">Generate Invoice</button>
+                    <button class="btn btn-outline" id="print-invoice-btn">Print</button>
+                    <button class="btn btn-outline" id="download-invoice-btn">Download</button>
+                    <button class="btn btn-outline" id="view-graph-btn">View by Graph</button>
+                </div>
+                
+                <!-- Invoice Preview -->
+                <div class="invoice-preview-enhanced hidden" id="invoice-preview">
+                    <img src="https://picsum.photos/seed/logo/100/100.jpg" alt="Company Logo" class="company-logo">
+                    <div class="invoice-header">
+                        <h2>INVOICE</h2>
+                        <p>Invoice #: <span id="preview-bill-number">INV-004</span></p>
+                        <p>Date: <span id="preview-date">2023-05-20</span> | Due Date: <span id="preview-due-date">2023-06-20</span></p>
+                    </div>
+                    <div class="invoice-details">
+                        <div>
+                            <h3>Bill From:</h3>
+                            <p>InvoiceMaster Inc.</p>
+                            <p>123 Business Street</p>
+                            <p>City, State 12345</p>
+                            <p>GST: GST123456789</p>
+                        </div>
+                        <div>
+                            <h3>Bill To:</h3>
+                            <p id="preview-client-name">Client Name</p>
+                            <p id="preview-client-email">client@example.com</p>
+                            <p>GST: <span id="preview-gst-number">GST987654321</span></p>
+                        </div>
+                    </div>
+                    <table class="invoice-items">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>HSN</th>
+                                <th>Qty</th>
+                                <th>Rate</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td id="preview-product-name">Product Name</td>
+                                <td id="preview-hsn-code">1234</td>
+                                <td id="preview-quantity">1</td>
+                                <td id="preview-unit-price">₹100.00</td>
+                                <td id="preview-amount">₹100.00</td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="4" style="text-align: right;">Subtotal:</td>
+                                <td id="preview-subtotal">₹100.00</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" style="text-align: right;">CGST (<span id="preview-cgst-percentage">9</span>%):</td>
+                                <td id="preview-cgst-amount">₹9.00</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" style="text-align: right;">SGST (<span id="preview-sgst-percentage">9</span>%):</td>
+                                <td id="preview-sgst-amount">₹9.00</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" style="text-align: right;">Total GST:</td>
+                                <td id="preview-gst-amount">₹18.00</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" style="text-align: right; font-weight: bold;">Total:</td>
+                                <td id="preview-total" style="font-weight: bold;">₹118.00</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <div class="invoice-total">
+                        Total Amount: <span id="preview-total-display">₹118.00</span>
+                    </div>
+                    <div class="signature">
+                        <div>
+                            <p>Authorized Signature</p>
+                            <p>_______________________</p>
+                        </div>
+                        <div>
+                            <p>For InvoiceMaster Inc.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Clients Page -->
+            <div class="page-content hidden fade-in" id="clients">
+                <h2 class="section-title">Clients</h2>
+                <div class="client-form">
+                    <div class="form-group">
+                        <label for="client-fullname">Full Name</label>
+                        <input type="text" id="client-fullname">
+                    </div>
+                    <div class="form-group">
+                        <label for="client-company">Company</label>
+                        <input type="text" id="client-company">
+                    </div>
+                    <div class="form-group">
+                        <label for="client-email">Email</label>
+                        <input type="email" id="client-email">
+                    </div>
+                    <div class="form-group">
+                        <label for="client-phone">Phone</label>
+                        <input type="tel" id="client-phone">
+                    </div>
+                    <div class="form-group">
+                        <label for="client-address">Address</label>
+                        <textarea id="client-address" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="client-gst">GST Number</label>
+                        <input type="text" id="client-gst">
+                    </div>
+                </div>
+                <div class="billing-actions">
+                    <button class="btn btn-primary" id="save-client-btn">Save Client</button>
+                    <button class="btn btn-outline" id="clear-client-btn">Clear</button>
+                </div>
+                
+                <table class="client-list-enhanced">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Company</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Invoices</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>John Smith</td>
+                            <td>Acme Corp</td>
+                            <td>john@acme.com</td>
+                            <td>+1 555-1234</td>
+                            <td><span class="invoice-counter">2</span></td>
+                            <td class="client-actions">
+                                <button class="btn-edit"><i class="fas fa-edit"></i></button>
+                                <button class="btn-delete"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Jane Doe</td>
+                            <td>Globex Inc</td>
+                            <td>jane@globex.com</td>
+                            <td>+1 555-5678</td>
+                            <td><span class="invoice-counter">1</span></td>
+                            <td class="client-actions">
+                                <button class="btn-edit"><i class="fas fa-edit"></i></button>
+                                <button class="btn-delete"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Reports Page -->
+            <div class="page-content hidden fade-in" id="reports">
+                <h2 class="section-title">Reports</h2>
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <h3 class="chart-title">Last Year Revenue</h3>
+                        <canvas id="yearlyChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3 class="chart-title">Last 3 Months</h3>
+                        <canvas id="threeMonthsChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3 class="chart-title">Last 6 Months</h3>
+                        <canvas id="sixMonthsChart"></canvas>
+                    </div>
+                </div>
+                <div class="stats-container">
+                    <div class="stat-card">
+                        <h3>Total Revenue (Year)</h3>
+                        <p class="stat-value">₹ 14,85,000</p>
+                        <p class="stat-label">12 months</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Average Invoice Value</h3>
+                        <p class="stat-value">₹ 2,475</p>
+                        <p class="stat-label">Based on 6 invoices</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Payment Success Rate</h3>
+                        <p class="stat-value">92%</p>
+                        <p class="stat-label">Of total invoices</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Top Client</h3>
+                        <p class="stat-value">Acme Corp</p>
+                        <p class="stat-label">₹ 2,50,000 revenue</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Profile Page -->
+            <div class="page-content hidden fade-in" id="profile">
+                <h2 class="section-title">User Profile</h2>
+                
+                <div class="user-profile-section">
+                    <h3>Profile Information</h3>
+                    <div class="profile-info">
+                        <img src="https://picsum.photos/seed/user123/80/80.jpg" alt="User Avatar" class="profile-avatar">
+                        <div class="profile-details">
+                            <h4>John Doe</h4>
+                            <p>john.doe@example.com</p>
+                            <p>+1 555-1234</p>
+                        </div>
+                    </div>
+                    <div class="profile-actions">
+                        <button class="btn btn-outline" id="edit-profile-btn">Edit Profile</button>
+                        <button class="btn btn-outline" id="change-password-btn">Change Password</button>
+                    </div>
+                </div>
+                
+                <div class="professional-billing-dashboard">
+                    <div class="billing-summary-card">
+                        <h3>Billing Summary</h3>
+                        <div class="billing-stat">
+                            <span class="billing-stat-label">Total Invoices Created</span>
+                            <span class="billing-stat-value">12</span>
+                        </div>
+                        <div class="billing-stat">
+                            <span class="billing-stat-label">Total Revenue</span>
+                            <span class="billing-stat-value">₹ 2,45,750</span>
+                        </div>
+                        <div class="billing-stat">
+                            <span class="billing-stat-label">Average Invoice Value</span>
+                            <span class="billing-stat-value">₹ 20,479</span>
+                        </div>
+                        <div class="billing-stat">
+                            <span class="billing-stat-label">Payment Success Rate</span>
+                            <span class="billing-stat-value">92%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- About Us Page -->
+            <div class="page-content hidden fade-in" id="about">
+                <h2 class="section-title">About Us</h2>
+                <div class="about-content">
+                    <p style="margin-bottom: 20px;">InvoiceMaster is a leading provider of professional invoicing and billing solutions for businesses of all sizes. Founded in 2015, we've helped thousands of companies streamline their billing processes and improve cash flow.</p>
+                    
+                    <p style="margin-bottom: 20px;">Our mission is to provide intuitive, powerful, and affordable invoicing software that helps businesses get paid faster and manage their finances more efficiently.</p>
+                    
+                    <p style="margin-bottom: 20px;">With features like automated invoicing, payment tracking, client management, and detailed reporting, InvoiceMaster is the all-in-one solution for your billing needs.</p>
+                    
+                    <h3 style="color: var(--accent-color); margin: 20px 0 10px;">Our Values</h3>
+                    <ul style="margin-left: 20px; margin-bottom: 20px;">
+                        <li>Innovation: We constantly improve our platform to meet evolving business needs</li>
+                        <li>Security: Your data is protected with enterprise-grade security</li>
+                        <li>Customer Focus: We prioritize your success and satisfaction</li>
+                        <li>Transparency: Clear pricing and no hidden fees</li>
+                    </ul>
+                </div>
+            </div>
+            <!-- Contact Page -->
+            <div class="page-content hidden fade-in" id="contact">
+                <h2 class="section-title">Contact Us</h2>
+                <div class="contact-container">
+                    <div class="contact-info" style="margin-bottom: 30px;">
+                        <h3 style="color: var(--accent-color); margin-bottom: 15px;">Get in Touch</h3>
+                        <p><i class="fas fa-envelope" style="color: var(--accent-color); margin-right: 10px;"></i> support@invoicemaster.com</p>
+                        <p><i class="fas fa-phone" style="color: var(--accent-color); margin-right: 10px;"></i> +1 800-123-4567</p>
+                        <p><i class="fas fa-map-marker-alt" style="color: var(--accent-color); margin-right: 10px;"></i> 123 Business Street, Suite 500<br>City, State 12345</p>
+                    </div>
+                    
+                    <div class="contact-form">
+                        <div class="form-group">
+                            <label for="contact-name">Your Name</label>
+                            <input type="text" id="contact-name">
+                        </div>
+                        <div class="form-group">
+                            <label for="contact-email">Email Address</label>
+                            <input type="email" id="contact-email">
+                        </div>
+                        <div class="form-group">
+                            <label for="contact-subject">Subject</label>
+                            <input type="text" id="contact-subject">
+                        </div>
+                        <div class="form-group">
+                            <label for="contact-message">Message</label>
+                            <textarea id="contact-message" rows="5"></textarea>
+                        </div>
+                        <button class="btn btn-primary" id="send-message-btn">Send Message</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Terms and Conditions Page -->
+            <div class="page-content hidden fade-in" id="terms">
+                <h2 class="section-title">Terms and Conditions</h2>
+                <div class="terms-content">
+                    <h3 style="color: var(--accent-color); margin: 20px 0 10px;">1. Acceptance of Terms</h3>
+                    <p>By accessing or using InvoiceMaster's services, you agree to be bound by these Terms and Conditions.</p>
+                    
+                    <h3 style="color: var(--accent-color); margin: 20px 0 10px;">2. Subscription and Billing</h3>
+                    <p>Free Trial: You are entitled to a 14-day free trial period. No payment is required during this period.</p>
+                    <p>Payment: After the trial period, you will be charged the applicable subscription fee.</p>
+                    
+                    <h3 style="color: var(--accent-color); margin: 20px 0 10px;">3. User Accounts</h3>
+                    <p>You are responsible for maintaining the confidentiality of your account information.</p>
+                    
+                    <h3 style="color: var(--accent-color); margin: 20px 0 10px;">4. Privacy Policy</h3>
+                    <p>Your use of InvoiceMaster is also governed by our Privacy Policy, which can be found on our website.</p>
+                    
+                    <h3 style="color: var(--accent-color); margin: 20px 0 10px;">5. Intellectual Property</h3>
+                    <p>All content, features, and functionality of InvoiceMaster are owned by InvoiceMaster and protected by copyright laws.</p>
+                    
+                    <h3 style="color: var(--accent-color); margin: 20px 0 10px;">6. Termination</h3>
+                    <p>InvoiceMaster reserves the right to terminate or suspend your account at any time for violations of these terms.</p>
+                    
+                    <h3 style="color: var(--accent-color); margin: 20px 0 10px;">7. Limitation of Liability</h3>
+                    <p>InvoiceMaster is not liable for any indirect, incidental, or consequential damages arising from your use of our services.</p>
+                    
+                    <h3 style="color: var(--accent-color); margin: 20px 0 10px;">8. Changes to Terms</h3>
+                    <p>We may modify these terms at any time. Continued use of our services constitutes acceptance of the new terms.</p>
+                    
+                    <h3 style="color: var(--accent-color); margin: 20px 0 10px;">9. Governing Law</h3>
+                    <p>These terms shall be governed by the laws of the jurisdiction in which InvoiceMaster operates.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Logout Message -->
+    <div class="auth-container hidden" id="logout-screen">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>Thank You!</h1>
+                <p>You have been successfully logged out</p>
+            </div>
+            <button class="btn btn-primary" id="login-again-btn">Login Again</button>
+        </div>
+    </div>
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toast-message">Operation completed successfully!</span>
+    </div>
+    <!-- Modal -->
+    <div class="modal hidden" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">Modal Title</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                Modal content goes here
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="modal-cancel">Cancel</button>
+                <button class="btn btn-primary" id="modal-confirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+    <!-- Print-friendly Invoice Template (Hidden) -->
+    <div class="invoice-print hidden" id="print-invoice">
+        <div class="invoice-header">
+            <h2>TAX INVOICE</h2>
+            <p>Invoice #: <span id="print-bill-number">INV-004</span></p>
+            <p>Date: <span id="print-date">2023-05-20</span> | Due Date: <span id="print-due-date">2023-06-20</span></p>
+        </div>
+        
+        <div class="invoice-details">
+            <div>
+                <h3>Bill From:</h3>
+                <p><strong>InvoiceMaster Inc.</strong></p>
+                <p>123 Business Street</p>
+                <p>City, State 12345</p>
+                <p>GST: GST123456789</p>
+                <p>Phone: +1 800-123-4567</p>
+                <p>Email: support@invoicemaster.com</p>
+            </div>
+            <div>
+                <h3>Bill To:</h3>
+                <p><strong id="print-client-name">Client Name</strong></p>
+                <p id="print-client-email">client@example.com</p>
+                <p>GST: <span id="print-gst-number">GST987654321</span></p>
+            </div>
+        </div>
+        
+        <table class="invoice-items">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>HSN/SAC</th>
+                    <th>Qty</th>
+                    <th>Rate</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td id="print-product-name">Product Name</td>
+                    <td id="print-hsn-code">1234</td>
+                    <td id="print-quantity">1</td>
+                    <td id="print-unit-price">₹100.00</td>
+                    <td id="print-amount">₹100.00</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="4" style="text-align: right;">Subtotal:</td>
+                    <td id="print-subtotal">₹100.00</td>
+                </tr>
+                <tr>
+                    <td colspan="4" style="text-align: right;">CGST (<span id="print-cgst-percentage">9</span>%):</td>
+                    <td id="print-cgst-amount">₹9.00</td>
+                </tr>
+                <tr>
+                    <td colspan="4" style="text-align: right;">SGST (<span id="print-sgst-percentage">9</span>%):</td>
+                    <td id="print-sgst-amount">₹9.00</td>
+                </tr>
+                <tr>
+                    <td colspan="4" style="text-align: right;">Total GST:</td>
+                    <td id="print-gst-amount">₹18.00</td>
+                </tr>
+                <tr>
+                    <td colspan="4" style="text-align: right; font-weight: bold;">Total:</td>
+                    <td id="print-total" style="font-weight: bold;">₹118.00</td>
+                </tr>
+            </tfoot>
+        </table>
+        
+        <div class="invoice-total">
+            <p><strong>Total Amount: <span id="print-total-display">₹118.00</span></strong></p>
+            <p class="number-to-words" id="print-amount-in-words">Rupees One Hundred Eighteen Only</p>
+        </div>
+        
+        <div class="signature">
+            <div>
+                <p>Authorized Signature</p>
+                <div class="signature-line"></div>
+                <p>For InvoiceMaster Inc.</p>
+            </div>
+            <div>
+                <p>Receiver's Signature</p>
+                <div class="signature-line"></div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Thank you for your business!</p>
+            <p>This is a computer-generated invoice and does not require a signature.</p>
+        </div>
+    </div>
+    
+    <script>
+        // DOM Elements
+        const loginScreen = document.getElementById('login-screen');
+        const signupScreen = document.getElementById('signup-screen');
+        const dashboard = document.getElementById('dashboard');
+        const logoutScreen = document.getElementById('logout-screen');
+        
+        const loginForm = document.getElementById('login-form');
+        const signupForm = document.getElementById('signup-form');
+        const showSignupBtn = document.getElementById('show-signup');
+        const showLoginBtn = document.getElementById('show-login');
+        const logoutBtn = document.getElementById('logout-btn');
+        const loginAgainBtn = document.getElementById('login-again-btn');
+        
+        const menuItems = document.querySelectorAll('.menu-item');
+        const pages = document.querySelectorAll('.page-content');
+        
+        const generateInvoiceBtn = document.getElementById('generate-invoice-btn');
+        const invoicePreview = document.getElementById('invoice-preview');
+        const printInvoiceBtn = document.getElementById('print-invoice-btn');
+        const downloadInvoiceBtn = document.getElementById('download-invoice-btn');
+        
+        // Print-friendly invoice
+        const printInvoice = document.getElementById('print-invoice');
+        
+        // Toast Notification
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toast-message');
+        
+        // Modal
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalBody = document.getElementById('modal-body');
+        const modalCancel = document.getElementById('modal-cancel');
+        const modalConfirm = document.getElementById('modal-confirm');
+        const closeModal = document.querySelector('.close-modal');
+        
+        // Show toast notification
+        function showToast(message, type = 'success') {
+            toastMessage.textContent = message;
+            toast.className = 'toast show';
+            
+            if (type === 'success') {
+                toast.style.backgroundColor = '#1e1e1e';
+            } else if (type === 'error') {
+                toast.style.backgroundColor = '#2d1e1e';
+            } else if (type === 'warning') {
+                toast.style.backgroundColor = '#1e1e2d';
+            }
+            
+            setTimeout(() => {
+                toast.className = 'toast';
+            }, 3000);
+        }
+        
+        // Show modal
+        function showModal(title, body, confirmCallback = null) {
+            modalTitle.textContent = title;
+            modalBody.innerHTML = body;
+            modal.classList.remove('hidden');
+            
+            modalCancel.onclick = function() {
+                modal.classList.add('hidden');
+            };
+            
+            closeModal.onclick = function() {
+                modal.classList.add('hidden');
+            };
+            
+            if (confirmCallback) {
+                modalConfirm.onclick = function() {
+                    confirmCallback();
+                    modal.classList.add('hidden');
+                };
+            }
+        }
+        
+        // Authentication Functions
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            // Simulate login (in real app, validate credentials)
+            loginScreen.classList.add('hidden');
+            dashboard.classList.remove('hidden');
+            initializeCharts(); // Initialize charts when dashboard loads
+            showToast('Logged in successfully!');
+        });
+        
+        signupForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            // Simulate signup (in real app, create account)
+            signupScreen.classList.add('hidden');
+            dashboard.classList.remove('hidden');
+            initializeCharts();
+            showToast('Account created successfully!');
+        });
+        
+        showSignupBtn.addEventListener('click', function() {
+            loginScreen.classList.add('hidden');
+            signupScreen.classList.remove('hidden');
+        });
+        
+        showLoginBtn.addEventListener('click', function() {
+            signupScreen.classList.add('hidden');
+            loginScreen.classList.remove('hidden');
+        });
+        
+        logoutBtn.addEventListener('click', function() {
+            dashboard.classList.add('hidden');
+            logoutScreen.classList.remove('hidden');
+        });
+        
+        loginAgainBtn.addEventListener('click', function() {
+            logoutScreen.classList.add('hidden');
+            loginScreen.classList.remove('hidden');
+        });
+        
+        // Navigation Functions
+        menuItems.forEach(item => {
+            item.addEventListener('click', function() {
+                const pageId = this.getAttribute('data-page');
+                
+                // Handle logout separately
+                if (pageId === 'logout-btn') return;
+                
+                // Update active menu item
+                menuItems.forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Show selected page
+                pages.forEach(page => {
+                    page.classList.add('hidden');
+                });
+                
+                document.getElementById(pageId).classList.remove('hidden');
+                
+                // Initialize charts for reports page
+                if (pageId === 'reports') {
+                    initializeReportCharts();
+                }
+            });
+        });
+        
+        // Invoice Number Generator with Automatic Numbering
+        let invoiceCounter = 4; // Starting from INV-004
+        let clientInvoiceCounts = {
+            'John Smith': 2,
+            'Jane Doe': 1
+        };
+        
+        function generateInvoiceNumber() {
+            return `INV-${++invoiceCounter}`;
+        }
+        
+        function updateClientInvoiceCount(clientName, increment = true) {
+            if (clientInvoiceCounts[clientName] === undefined) {
+                clientInvoiceCounts[clientName] = 0;
+            }
+            
+            if (increment) {
+                clientInvoiceCounts[clientName]++;
+            }
+            
+            return clientInvoiceCounts[clientName];
+        }
+        
+        // GST Split Calculation (CGST + SGST)
+        function calculateGSTComponents(amount, gstPercentage) {
+            const totalGST = amount * (gstPercentage / 100);
+            const cgst = totalGST / 2;
+            const sgst = totalGST / 2;
+            return { cgst, sgst, totalGST };
+        }
+        
+        // Convert number to words (for amount in words)
+        function numberToWords(num) {
+            const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+            const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+            const teens = ['Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+            
+            if (num === 0) return 'Zero';
+            
+            let words = '';
+            
+            if (num >= 10000000) {
+                words += numberToWords(Math.floor(num / 10000000)) + ' Crore ';
+                num %= 10000000;
+            }
+            
+            if (num >= 100000) {
+                words += numberToWords(Math.floor(num / 100000)) + ' Lakh ';
+                num %= 100000;
+            }
+            
+            if (num >= 1000) {
+                words += numberToWords(Math.floor(num / 1000)) + ' Thousand ';
+                num %= 1000;
+            }
+            
+            if (num >= 100) {
+                words += numberToWords(Math.floor(num / 100)) + ' Hundred ';
+                num %= 100;
+            }
+            
+            if (num > 0) {
+                if (num < 10) {
+                    words += ones[num];
+                } else if (num >= 10 && num < 20) {
+                    words += teens[num - 10];
+                } else {
+                    words += tens[Math.floor(num / 10)] + ' ' + ones[num % 10];
+                }
+            }
+            
+            return words.trim();
+        }
+        
+        // Billing Functions
+        generateInvoiceBtn.addEventListener('click', function() {
+            // Get form values
+            const clientName = document.getElementById('client-name').value;
+            const clientEmail = document.getElementById('client-email').value;
+            const billNumber = document.getElementById('bill-number').value;
+            const invoiceDate = document.getElementById('invoice-date').value;
+            const dueDate = document.getElementById('due-date').value;
+            const productName = document.getElementById('product-name').value;
+            const quantity = document.getElementById('quantity').value;
+            const unitPrice = document.getElementById('unit-price').value;
+            const gstPercentage = document.getElementById('gst-percentage').value;
+            
+            // Validate form
+            if (!clientName || !clientEmail || !productName || !quantity || !unitPrice || !gstPercentage) {
+                showToast('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            // Update preview
+            document.getElementById('preview-client-name').textContent = clientName;
+            document.getElementById('preview-client-email').textContent = clientEmail;
+            
+            // Generate invoice number if not provided
+            const invoiceNum = billNumber || generateInvoiceNumber();
+            document.getElementById('preview-bill-number').textContent = invoiceNum;
+            
+            // Set dates
+            document.getElementById('preview-date').textContent = invoiceDate || new Date().toISOString().split('T')[0];
+            document.getElementById('preview-due-date').textContent = dueDate || new Date(Date.now() + 30*24*60*60*1000).toISOString().split('T')[0];
+            
+            document.getElementById('preview-product-name').textContent = productName;
+            document.getElementById('preview-quantity').textContent = quantity;
+            document.getElementById('preview-unit-price').textContent = `₹${parseFloat(unitPrice).toFixed(2)}`;
+            
+            const amount = quantity * unitPrice;
+            document.getElementById('preview-amount').textContent = `₹${amount.toFixed(2)}`;
+            document.getElementById('preview-subtotal').textContent = `₹${amount.toFixed(2)}`;
+            
+            // Calculate CGST and SGST
+            const { cgst, sgst, totalGST } = calculateGSTComponents(amount, gstPercentage);
+            document.getElementById('preview-cgst-percentage').textContent = (gstPercentage / 2).toFixed(0);
+            document.getElementById('preview-sgst-percentage').textContent = (gstPercentage / 2).toFixed(0);
+            document.getElementById('preview-cgst-amount').textContent = `₹${cgst.toFixed(2)}`;
+            document.getElementById('preview-sgst-amount').textContent = `₹${sgst.toFixed(2)}`;
+            document.getElementById('preview-gst-amount').textContent = `₹${totalGST.toFixed(2)}`;
+            
+            // Calculate total
+            const total = amount + totalGST;
+            document.getElementById('preview-total').textContent = `₹${total.toFixed(2)}`;
+            document.getElementById('preview-total-display').textContent = `₹${total.toFixed(2)}`;
+            
+            // Update client invoice counter
+            const clientInvoiceCount = updateClientInvoiceCount(clientName);
+            document.getElementById('client-invoice-counter').textContent = `${clientName} has received ${clientInvoiceCount} invoices`;
+            
+            // Show preview
+            invoicePreview.classList.remove('hidden');
+            showToast('Invoice generated successfully!');
+            
+            // Also populate the print-friendly version
+            populatePrintInvoice();
+        });
+        
+        // Populate print-friendly invoice
+        function populatePrintInvoice() {
+            // Copy data from preview to print version
+            document.getElementById('print-bill-number').textContent = document.getElementById('preview-bill-number').textContent;
+            document.getElementById('print-date').textContent = document.getElementById('preview-date').textContent;
+            document.getElementById('print-due-date').textContent = document.getElementById('preview-due-date').textContent;
+            document.getElementById('print-client-name').textContent = document.getElementById('preview-client-name').textContent;
+            document.getElementById('print-client-email').textContent = document.getElementById('preview-client-email').textContent;
+            document.getElementById('print-gst-number').textContent = document.getElementById('preview-gst-number').textContent;
+            document.getElementById('print-product-name').textContent = document.getElementById('preview-product-name').textContent;
+            document.getElementById('print-hsn-code').textContent = document.getElementById('preview-hsn-code').textContent;
+            document.getElementById('print-quantity').textContent = document.getElementById('preview-quantity').textContent;
+            document.getElementById('print-unit-price').textContent = document.getElementById('preview-unit-price').textContent;
+            document.getElementById('print-amount').textContent = document.getElementById('preview-amount').textContent;
+            document.getElementById('print-subtotal').textContent = document.getElementById('preview-subtotal').textContent;
+            document.getElementById('print-cgst-percentage').textContent = document.getElementById('preview-cgst-percentage').textContent;
+            document.getElementById('print-cgst-amount').textContent = document.getElementById('preview-cgst-amount').textContent;
+            document.getElementById('print-sgst-percentage').textContent = document.getElementById('preview-sgst-percentage').textContent;
+            document.getElementById('print-sgst-amount').textContent = document.getElementById('preview-sgst-amount').textContent;
+            document.getElementById('print-gst-amount').textContent = document.getElementById('preview-gst-amount').textContent;
+            document.getElementById('print-total').textContent = document.getElementById('preview-total').textContent;
+            document.getElementById('print-total-display').textContent = document.getElementById('preview-total-display').textContent;
+            
+            // Convert total amount to words
+            const totalAmount = parseFloat(document.getElementById('preview-total').textContent.replace('₹', '').replace(',', ''));
+            const amountInWords = numberToWords(Math.floor(totalAmount));
+            document.getElementById('print-amount-in-words').textContent = `Rupees ${amountInWords} Only`;
+        }
+        
+        // Optimize invoice for single page printing
+        function optimizeForSinglePage() {
+            // Ensure all content fits by adjusting styles if needed
+            const invoiceItems = document.querySelector('#print-invoice .invoice-items');
+            const rows = invoiceItems.querySelectorAll('tbody tr');
+            
+            // If there are many items, reduce font size further
+            if (rows.length > 5) {
+                invoiceItems.style.fontSize = '10px';
+                document.querySelector('#print-invoice .invoice-details').style.fontSize = '11px';
+                document.querySelector('#print-invoice .invoice-header h2').style.fontSize = '20px';
+            }
+            
+            // Check if invoice is too long and adjust accordingly
+            const invoiceHeight = printInvoice.offsetHeight;
+            const a4HeightInPixels = 1123; // A4 height in pixels at 96dpi
+            
+            if (invoiceHeight > a4HeightInPixels) {
+                // Further reduce margins and font sizes
+                printInvoice.style.padding = '10mm';
+                document.querySelectorAll('#print-invoice p, #print-invoice td, #print-invoice th').forEach(el => {
+                    el.style.marginBottom = '2px';
+                });
+            }
+        }
+        
+        // Print Invoice
+        printInvoiceBtn.addEventListener('click', function() {
+            if (invoicePreview.classList.contains('hidden')) {
+                showToast('Please generate an invoice first', 'warning');
+                return;
+            }
+            
+            // Show the print-friendly invoice
+            printInvoice.classList.remove('hidden');
+            
+            // Optimize for single page printing
+            optimizeForSinglePage();
+            
+            // Print the invoice
+            window.print();
+            
+            // Hide the print-friendly invoice after printing
+            printInvoice.classList.add('hidden');
+            
+            showToast('Invoice sent to printer');
+        });
+        
+        // Download Invoice as PDF
+        downloadInvoiceBtn.addEventListener('click', function() {
+            if (invoicePreview.classList.contains('hidden')) {
+                showToast('Please generate an invoice first', 'warning');
+                return;
+            }
+            
+            // Show the print-friendly invoice
+            printInvoice.classList.remove('hidden');
+            
+            // Optimize for single page
+            optimizeForSinglePage();
+            
+            // Force white background and black text for PDF
+            printInvoice.style.backgroundColor = 'white';
+            printInvoice.style.color = 'black';
+            
+            // Apply white background and black text to all child elements
+            const allElements = printInvoice.querySelectorAll('*');
+            allElements.forEach(element => {
+                element.style.backgroundColor = 'white';
+                element.style.color = 'black';
+            });
+            
+            // Generate PDF
+            const invoiceNumber = document.getElementById('print-bill-number').textContent;
+            
+            // Configure PDF options for single page
+            const opt = {
+                margin: 5, // Reduced margin
+                filename: `Invoice_${invoiceNumber}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { 
+                    scale: 2,
+                    logging: false,
+                    useCORS: true,
+                    height: 1123, // A4 height in pixels at 96dpi
+                    width: 794,   // A4 width in pixels at 96dpi
+                    backgroundColor: '#ffffff' // Explicitly set white background
+                },
+                jsPDF: { 
+                    unit: 'mm', 
+                    format: 'a4', 
+                    orientation: 'portrait',
+                    compress: true
+                },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+            
+            // Generate and download PDF
+            html2pdf().set(opt).from(printInvoice).save().then(() => {
+                // Hide the print-friendly invoice after PDF generation
+                printInvoice.classList.add('hidden');
+                showToast('Invoice downloaded as PDF');
+            });
+        });
+        
+        // View by Graph (integrated with invoice preview)
+        document.getElementById('view-graph-btn').addEventListener('click', function() {
+            if (invoicePreview.classList.contains('hidden')) {
+                showToast('Please generate an invoice first', 'warning');
+                return;
+            }
+            
+            // Get invoice data
+            const productName = document.getElementById('preview-product-name').textContent;
+            const quantity = document.getElementById('preview-quantity').textContent;
+            const unitPrice = document.getElementById('preview-unit-price').textContent.replace('₹', '');
+            const cgstAmount = document.getElementById('preview-cgst-amount').textContent.replace('₹', '');
+            const sgstAmount = document.getElementById('preview-sgst-amount').textContent.replace('₹', '');
+            const total = document.getElementById('preview-total').textContent.replace('₹', '');
+            
+            // Create a graph within the invoice preview
+            const graphContainer = document.createElement('div');
+            graphContainer.style.width = '100%';
+            graphContainer.style.height = '300px';
+            graphContainer.style.margin = '20px 0';
+            graphContainer.innerHTML = '<canvas id="invoiceGraph"></canvas>';
+            
+            // Insert graph before the table
+            const table = invoicePreview.querySelector('.invoice-items');
+            invoicePreview.insertBefore(graphContainer, table);
+            
+            // Create chart
+            const ctx = document.getElementById('invoiceGraph').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Subtotal', 'CGST', 'SGST', 'Total'],
+                    datasets: [{
+                        label: 'Amount',
+                        data: [parseFloat(unitPrice) * parseFloat(quantity), parseFloat(cgstAmount), parseFloat(sgstAmount), parseFloat(total)],
+                        backgroundColor: [
+                            'rgba(255, 255, 255, 0.7)',
+                            'rgba(75, 192, 192, 0.7)', // CGST color
+                            'rgba(153, 102, 255, 0.7)', // SGST color
+                            'rgba(255, 193, 7, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 255, 255, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(153, 102, 255, 1)',
+                            'rgba(255, 193, 7, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: 'Invoice Analysis',
+                            color: '#333',
+                            font: {
+                                size: 16
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            ticks: {
+                                color: '#333',
+                                callback: function(value) {
+                                    return '₹' + value;
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            ticks: {
+                                color: '#333'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Show a modal with the invoice preview
+            showModal('Invoice Analysis', invoicePreview.outerHTML, function() {
+                // Remove the graph from the original invoice preview
+                const originalGraph = invoicePreview.querySelector('#invoiceGraph');
+                if (originalGraph) {
+                    originalGraph.parentElement.remove();
+                }
+            });
+        });
+        
+        // Client Management
+        document.getElementById('save-client-btn').addEventListener('click', function() {
+            const clientName = document.getElementById('client-fullname').value;
+            const clientCompany = document.getElementById('client-company').value;
+            
+            if (!clientName || !clientCompany) {
+                showToast('Please fill in client name and company', 'error');
+                return;
+            }
+            
+            // Add client to table (in real app, save to database)
+            const tbody = document.querySelector('#clients table tbody');
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+                <td>${clientName}</td>
+                <td>${clientCompany}</td>
+                <td>${document.getElementById('client-email').value}</td>
+                <td>${document.getElementById('client-phone').value}</td>
+                <td><span class="invoice-counter">0</span></td>
+                <td class="client-actions">
+                    <button class="btn-edit"><i class="fas fa-edit"></i></button>
+                    <button class="btn-delete"><i class="fas fa-trash"></i></button>
+                </td>
+            `;
+            tbody.appendChild(newRow);
+            
+            // Add client to invoice counter
+            clientInvoiceCounts[clientName] = 0;
+            
+            // Clear form
+            document.getElementById('client-fullname').value = '';
+            document.getElementById('client-company').value = '';
+            document.getElementById('client-email').value = '';
+            document.getElementById('client-phone').value = '';
+            document.getElementById('client-address').value = '';
+            document.getElementById('client-gst').value = '';
+            
+            showToast('Client saved successfully!');
+        });
+        
+        // Contact Form
+        document.getElementById('send-message-btn').addEventListener('click', function() {
+            const name = document.getElementById('contact-name').value;
+            const email = document.getElementById('contact-email').value;
+            const message = document.getElementById('contact-message').value;
+            
+            if (!name || !email || !message) {
+                showToast('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            // Clear form
+            document.getElementById('contact-name').value = '';
+            document.getElementById('contact-email').value = '';
+            document.getElementById('contact-subject').value = '';
+            document.getElementById('contact-message').value = '';
+            
+            showToast('Message sent successfully!');
+        });
+        
+        // Delete Client
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('btn-delete') || e.target.parentElement.classList.contains('btn-delete')) {
+                const button = e.target.classList.contains('btn-delete') ? e.target : e.target.parentElement;
+                const row = button.closest('tr');
+                
+                showModal('Delete Client', 'Are you sure you want to delete this client?', function() {
+                    // Remove from client invoice counter
+                    const clientName = row.cells[0].textContent;
+                    delete clientInvoiceCounts[clientName];
+                    
+                    row.remove();
+                    showToast('Client deleted successfully!');
+                });
+            }
+        });
+        
+        // Initialize Dashboard Charts
+        function initializeCharts() {
+            // Revenue Chart
+            const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+            new Chart(revenueCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Revenue',
+                        data: [12000, 19000, 15000, 25000, 22000, 30000],
+                        borderColor: '#ffc107',
+                        backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#aaa'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#aaa'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Invoice Status Chart
+            const statusCtx = document.getElementById('invoiceStatusChart').getContext('2d');
+            new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Paid', 'Pending', 'Overdue'],
+                    datasets: [{
+                        data: [65, 25, 10],
+                        backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#aaa',
+                                padding: 20
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Monthly Sales Chart
+            const monthlyCtx = document.getElementById('monthlySalesChart').getContext('2d');
+            new Chart(monthlyCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Sales',
+                        data: [15000, 21000, 18000, 24000, 23000, 28000],
+                        backgroundColor: 'rgba(255, 193, 7, 0.7)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#aaa'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#aaa'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Initialize Report Charts
+        function initializeReportCharts() {
+            // Yearly Chart
+            const yearlyCtx = document.getElementById('yearlyChart').getContext('2d');
+            new Chart(yearlyCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    datasets: [{
+                        label: 'Revenue',
+                        data: [12000, 19000, 15000, 25000, 22000, 30000, 28000, 32000, 35000, 30000, 38000, 42000],
+                        borderColor: '#ffc107',
+                        backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#aaa'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#aaa'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 3 Months Chart
+            const threeMonthsCtx = document.getElementById('threeMonthsChart').getContext('2d');
+            new Chart(threeMonthsCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Revenue',
+                        data: [25000, 22000, 30000],
+                        backgroundColor: 'rgba(255, 193, 7, 0.7)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#aaa'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#aaa'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 6 Months Chart
+            const sixMonthsCtx = document.getElementById('sixMonthsChart').getContext('2d');
+            new Chart(sixMonthsCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Revenue',
+                        data: [12000, 19000, 15000, 25000, 22000, 30000],
+                        borderColor: '#ffc107',
+                        backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#aaa'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#aaa'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
